@@ -10,16 +10,19 @@ import io.javalin.http.Context;
 import resultsandrequests.*;
 import service.GameService;
 import service.UserService;
+import webSocket.webSocketHandler;
 
 public class Server {
     private UserService userService;
     private GameService gameService;
     private Javalin javalin;
+    private webSocketHandler webSocketHandler;
 
     public Server() {
         try {
             userService = new UserService();
             gameService = new GameService();
+            webSocketHandler = new webSocketHandler();
             javalin = Javalin.create(config -> config.staticFiles.add("web"))
                     // Register your endpoints and exception handlers here.
                     .delete("/db", this::clearDb)
@@ -28,12 +31,17 @@ public class Server {
                     .delete("/session", this::logoutUser)
                     .get("/game", this::listGames)
                     .post("/game", this::createGame)
-                    .put("/game", this::joinGame);
+                    .put("/game", this::joinGame)
+                    .ws("/ws", ws -> {
+                        ws.onConnect(webSocketHandler);
+                        ws.onMessage(webSocketHandler);
+                        ws.onClose(webSocketHandler);
+                    });
+
         }
         catch (Exception e) {
             System.out.println(e.getMessage());
         }
-
     }
 
     private void setStatus(int status, Context ctx) {
