@@ -21,6 +21,7 @@ public class ChessClient {
     private State userState = State.LOGGED_OUT;
     private AuthData authData;
     private GameState gameState = GameState.OUT_GAME;
+    private ChessGame.TeamColor teamColor;
 
     public ChessClient(String serverURL) {
         server = new ServerFacade(serverURL);
@@ -62,6 +63,8 @@ public class ChessClient {
                 case "join" -> joinGame(params);
                 case "observe" -> observeGame(params);
                 case "logout" -> logout();
+                case "highlight" -> highlight(params);
+                case "redraw" -> redrawBoard();
                 default -> help();
             };
         } catch (Exception e) {
@@ -192,8 +195,6 @@ public class ChessClient {
         drawLabeledColumns(columns);
     }
 
-
-
     public void help() {
         if (userState.equals(State.LOGGED_OUT)) {
             System.out.println("register <USERNAME> <PASSWORD> <EMAIL> - create an account");
@@ -323,7 +324,6 @@ public class ChessClient {
                 throw new ResponseException("You need to input a game ID and player color to join a game");
             }
             String playerColor = params[1].toLowerCase();
-            ChessGame.TeamColor teamColor;
             if (playerColor.equals("white")) {
                 teamColor = ChessGame.TeamColor.WHITE;
             }
@@ -384,6 +384,21 @@ public class ChessClient {
         } catch(Exception e) {
             handleErrors(e);
         }
+    }
+
+    private void highlight(String[] params) {
+        System.out.println("filler");
+    }
+
+    private void redrawBoard() {
+        String color;
+        if (teamColor.equals(ChessGame.TeamColor.WHITE)) {
+            color = "white";
+        }
+        else {
+            color = "black";
+        }
+        drawBoard(color);
     }
 
     private void checkIfLoggedIn() throws ResponseException {
