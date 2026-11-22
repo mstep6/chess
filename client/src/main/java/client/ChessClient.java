@@ -1,12 +1,16 @@
 package client;
 
 import chess.ChessGame;
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.WebSocketContainer;
 import model.AuthData;
 import model.GameData;
 import resultsandrequests.*;
 import ui.EscapeSequences;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
@@ -16,10 +20,13 @@ public class ChessClient {
     private final ServerFacade server;
     private State userState = State.LOGGED_OUT;
     private AuthData authData;
+    private GameState gameState = GameState.OUT_GAME;
 
     public ChessClient(String serverURL) {
         server = new ServerFacade(serverURL);
     }
+
+
 
     public void run() {
         System.out.println("\uD83D\uDC51 Welcome to 240 Chess! Type 'help' to get started. \uD83D\uDC51" + EscapeSequences.SET_TEXT_COLOR_MAGENTA);
@@ -193,8 +200,7 @@ public class ChessClient {
             System.out.println("login <USERNAME> <PASSWORD> - login to your account to play chess");
             System.out.println("quit - quit playing chess");
             System.out.println("help - list possible commands");
-        }
-        else {
+        } else if (userState.equals(State.LOGGED_IN) && (gameState.equals(GameState.OUT_GAME))) {
             System.out.println("create <GAME NAME> - create a game");
             System.out.println("list - list all of the current games");
             System.out.println("join <ID> <WHITE | BLACK> - join a game");
@@ -202,6 +208,13 @@ public class ChessClient {
             System.out.println("logout - logout of your account when you are finished");
             System.out.println("quit - quit playing chess");
             System.out.println("help - list possible commands");
+        } else if (userState.equals(State.LOGGED_IN) && (gameState.equals(GameState.IN_GAME))) {
+            System.out.println("help - list possible commands");
+            System.out.println("redraw - redraw the chess board");
+            System.out.println("leave - leave the game");
+            System.out.println("move - make a move");
+            System.out.println("resign - forfeit the game");
+            System.out.println("highlight - highlight legal moves for specified piece");
         }
     }
 
@@ -322,6 +335,7 @@ public class ChessClient {
                 System.out.println("Error occurred while trying to join game");
             }
             else {
+                gameState = GameState.IN_GAME;
                 System.out.println("You have joined the game.\n");
                 drawBoard(playerColor);
             }
@@ -363,6 +377,7 @@ public class ChessClient {
             else {
                 System.out.println("You are logged out. Thanks for playing!\n");
                 userState = State.LOGGED_OUT;
+                gameState = GameState.OUT_GAME;
                 help();
             }
 
