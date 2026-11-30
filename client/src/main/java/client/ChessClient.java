@@ -1,22 +1,25 @@
 package client;
 
+import chess.ChessBoard;
 import chess.ChessGame;
-import jakarta.websocket.ContainerProvider;
-import jakarta.websocket.WebSocketContainer;
+import chess.ChessPiece;
+import chess.ChessPiece.*;
+import chess.ChessPosition;
 import model.AuthData;
-import model.GameData;
 import resultsandrequests.*;
 import ui.EscapeSequences;
+import websocket.NotificationObserver;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Scanner;
 
 
-public class ChessClient {
+public class ChessClient implements NotificationObserver {
     private final ServerFacade server;
     private State userState = State.LOGGED_OUT;
     private AuthData authData;
@@ -26,8 +29,6 @@ public class ChessClient {
     public ChessClient(String serverURL) {
         server = new ServerFacade(serverURL);
     }
-
-
 
     public void run() {
         System.out.println("\uD83D\uDC51 Welcome to 240 Chess! Type 'help' to get started. \uD83D\uDC51" + EscapeSequences.SET_TEXT_COLOR_MAGENTA);
@@ -195,6 +196,67 @@ public class ChessClient {
         drawLabeledColumns(columns);
     }
 
+    public String getPieceType(ChessPiece piece) {
+        PieceType pieceType = piece.getPieceType();
+        String pieceChar = "";
+        if (pieceType.equals(PieceType.PAWN)) {
+            pieceChar = "P";
+        }
+        else if (pieceType.equals(PieceType.ROOK)) {
+            pieceChar = "R";
+        }
+        else if (pieceType.equals(PieceType.BISHOP)) {
+            pieceChar = "B";
+        }
+        else if (pieceType.equals(PieceType.KNIGHT)) {
+            pieceChar = "N";
+        }
+        else if (pieceType.equals(PieceType.KING)) {
+            pieceChar = "K";
+        }
+        else if (pieceType.equals(PieceType.QUEEN)) {
+            pieceChar = "Q";
+        }
+        return pieceChar;
+    }
+
+    public void drawCurrentBoard(ChessBoard chessBoard, ChessGame.TeamColor teamColor) {
+        String[] columns = new String[]{"a", "b", "c", "d", "e", "f", "g", "h"};
+        int[] rows = new int[]{8, 7, 6, 5, 4, 3, 2, 1};
+        if (teamColor.equals(ChessGame.TeamColor.BLACK)) {
+            columns = new String[] {"h", "g", "f", "e", "d", "c", "b", "a"};
+            rows = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
+        }
+        drawLabeledColumns(columns);
+
+        String squareColor = EscapeSequences.SET_BG_COLOR_WHITE;
+        String textColor;
+        for (int i = 0; i < 8; i++) {
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            for (int j = 0; j < 8; j++) {
+                ChessPiece piece = chessBoard.getPiece(new ChessPosition(i, j));
+                if (piece == null) {
+                    System.out.print(squareColor + "   ");
+                }
+                else {
+                    if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
+                    }
+                    else {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+                    }
+                    String pieceChar = getPieceType(piece);
+                    System.out.print(textColor + " " + pieceChar + " ");
+                }
+                squareColor = switchColors(squareColor);
+            }
+        }
+        System.out.print(EscapeSequences.RESET_BG_COLOR);
+        System.out.print("\n");
+        drawLabeledColumns(columns);
+    }
+
     public void help() {
         if (userState.equals(State.LOGGED_OUT)) {
             System.out.println("register <USERNAME> <PASSWORD> <EMAIL> - create an account");
@@ -337,6 +399,7 @@ public class ChessClient {
             else {
                 gameState = GameState.IN_GAME;
                 System.out.println("You have joined the game.\n");
+
                 drawBoard(playerColor);
             }
         } catch (Exception e) {
@@ -425,6 +488,28 @@ public class ChessClient {
         }
     }
 
+    public void loadGame(ChessGame game) {
+        ChessBoard board = game.getBoard();
+        ChessGame.TeamColor teamColor = game.getTeamTurn();
+        drawCurrentBoard(board, teamColor);
+    }
+
+    public void displayNotification(String message) {
+        System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "> " + message);
+    }
+
+    public void displayError(String errorMessage) {
+        System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "Error: " + errorMessage);
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+       switch (message.getServerMessageType()) {
+           case NOTIFICATION -> displayNotification(((NotificationMessage) message).getNotificationMessage());
+           case ERROR -> displayError(((ErrorMessage) message).getErrorMessage());
+           case LOAD_GAME -> loadGame(((LoadGameMessage) message).getGame());
+       }
+    }
 }
 
 
