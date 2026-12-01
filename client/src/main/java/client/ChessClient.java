@@ -1,12 +1,10 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
+import chess.*;
 import chess.ChessPiece.*;
-import chess.ChessPosition;
 import com.google.gson.Gson;
 import model.AuthData;
+import model.GameData;
 import resultsandrequests.*;
 import ui.EscapeSequences;
 import websocket.NotificationObserver;
@@ -18,6 +16,8 @@ import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Scanner;
 
 
@@ -28,6 +28,9 @@ public class ChessClient implements NotificationObserver {
     private AuthData authData;
     private GameState gameState = GameState.OUT_GAME;
     private ChessGame.TeamColor teamColor;
+    private Integer currGameID;
+    private String currWhiteUsername = null;
+    private String currBlackUsername = null;
 
     public ChessClient(String serverURL) throws ResponseException {
         server = new ServerFacade(serverURL);
@@ -453,8 +456,15 @@ public class ChessClient implements NotificationObserver {
             }
             else {
                 gameState = GameState.IN_GAME;
+                if (teamColor.equals(ChessGame.TeamColor.WHITE)) {
+                    currWhiteUsername = authData.username();
+                }
+                else if (teamColor.equals(ChessGame.TeamColor.BLACK)) {
+                    currBlackUsername = authData.username();
+                }
                 System.out.println("You have joined the game.\n");
                 ws.connect(authData.authToken(), gameID);
+                currGameID = gameID;
 
                 //drawBoard(playerColor);
             }
@@ -480,6 +490,7 @@ public class ChessClient implements NotificationObserver {
                 else {
                     ws.connect(authData.authToken(), gameNum);
                     gameState = GameState.IN_GAME;
+                    currGameID = gameNum;
                     //drawBoard("white");
                 }
             } catch (Exception e) {
@@ -511,19 +522,47 @@ public class ChessClient implements NotificationObserver {
         System.out.println("filler");
     }
 
-    private void redrawBoard() {
-        String color;
-        if (teamColor.equals(ChessGame.TeamColor.WHITE)) {
-            color = "white";
-        }
-        else {
-            color = "black";
-        }
-        drawBoard(color);
+    private void redrawBoard() throws ResponseException {
+        ws.redraw(authData.authToken(), currGameID);
     }
 
-    private void move(String[] params) {
+    private ChessPiece.PieceType convertPromotionPiece(String promotionPiece) {
+        ChessPiece.PieceType type = null;
+        if (promotionPiece == null) {
+            return null;
+        }
+        switch(promotionPiece.toLowerCase()) {
+            case ("queen") -> type = PieceType.QUEEN;
+            case ("bishop") -> type = PieceType.ROOK;
+            case ("knight") -> type = PieceType.KNIGHT;
+            case ("rook") -> type = PieceType.ROOK;
+        }
+        return type;
+    }
 
+    private void move(String[] params) throws ResponseException {
+        Map<String, Integer> columns = Map.of(
+                "a", 1, "b", 2, "c", 3, "d", 4,
+                "e", 5, "f", 6, "g", 7, "h", 8
+        );
+        String positions = "";
+        String promotionPiece = null;
+        if (params.length == 2) {
+            positions = params[0];
+            promotionPiece = params[1];
+        }
+        else if (params.length == 1) {
+            positions = params[0];
+        }
+        int startRow = Integer.parseInt(positions.substring(1, 2));
+        Integer startCol = columns.get(positions.substring(0, 1));
+        int endRow = Integer.parseInt(positions.substring(3));
+        Integer endCol = columns.get(positions.substring(2, 3));
+        ChessPosition startPosition = new ChessPosition(startRow, startCol);
+        ChessPosition endPosition = new ChessPosition(endRow, endCol);
+        ChessPiece.PieceType promotionType = convertPromotionPiece(promotionPiece);
+        ChessMove chessMove = new ChessMove(startPosition, endPosition, promotionType);
+        ws.makeMove(authData.authToken(), currGameID, chessMove);
     }
 
     private void checkIfLoggedIn() throws ResponseException {
@@ -551,9 +590,26 @@ public class ChessClient implements NotificationObserver {
     }
 
     public void loadGame(LoadGameMessage loadGameMessage) {
-        ChessBoard board = loadGameMessage.getGame().getBoard();
+        ChessGame game = loadGameMessage.getGame();
+        ChessBoard board = game.getBoard();
         ChessGame.TeamColor perspective = loadGameMessage.getPerspective();
-        drawCurrentBoard(board, perspective);
+        if (authData.username().equals(currWhiteUsername)) {
+            drawCurrentBoard(board, ChessGame.TeamColor.WHITE);
+        }
+        else if (authData.username().equals(currBlackUsername)) {
+            drawCurrentBoard(board, ChessGame.TeamColor.BLACK);
+        }
+        else if (currWhiteUsername == null && currBlackUsername == null) {
+            drawCurrentBoard(board, ChessGame.TeamColor.WHITE);
+        }
+        else {
+            if (perspective.equals(ChessGame.TeamColor.WHITE)) {
+                drawCurrentBoard(board, ChessGame.TeamColor.BLACK);
+            }
+            else if (perspective.equals(ChessGame.TeamColor.BLACK)) {
+                drawCurrentBoard(board, ChessGame.TeamColor.WHITE);
+            }
+        }
     }
 
     public void displayNotification(NotificationMessage notificationMessage) {
