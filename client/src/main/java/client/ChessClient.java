@@ -261,7 +261,7 @@ public class ChessClient implements NotificationObserver {
         System.out.print(EscapeSequences.RESET_BG_COLOR);
         System.out.print("\n");
         drawLabeledColumns(columns);
-
+        setupUserPrompt();
     }
 
     public void drawBlack(ChessBoard chessBoard) {
@@ -300,6 +300,7 @@ public class ChessClient implements NotificationObserver {
         System.out.print(EscapeSequences.RESET_BG_COLOR);
         System.out.print("\n");
         drawLabeledColumns(columns);
+        setupUserPrompt();
     }
 
     public void drawCurrentBoard(ChessBoard chessBoard, ChessGame.TeamColor perspective) {
