@@ -337,6 +337,12 @@ public class ChessClient implements NotificationObserver {
             System.out.println("resign - forfeit the game");
             System.out.println("highlight - highlight legal moves for specified piece");
         }
+        else if (userState.equals(State.LOGGED_IN) && gameState.equals(GameState.OBSERVER)) {
+            System.out.println("help - list possible commands");
+            System.out.println("redraw - redraw the chess board");
+            System.out.println("leave - leave the game");
+            System.out.println("highlight - highlight legal moves for specified piece");
+        }
     }
 
     private void setupUserPrompt() {
@@ -489,7 +495,7 @@ public class ChessClient implements NotificationObserver {
                 }
                 else {
                     ws.connect(authData.authToken(), gameNum);
-                    gameState = GameState.IN_GAME;
+                    gameState = GameState.OBSERVER;
                     currGameID = gameNum;
                     //drawBoard("white");
                 }
@@ -541,6 +547,10 @@ public class ChessClient implements NotificationObserver {
     }
 
     private void move(String[] params) throws ResponseException {
+        checkIfLoggedIn();
+        if (gameState.equals(GameState.OBSERVER)) {
+            throw new ResponseException("You cannot make moves as an observer");
+        }
         Map<String, Integer> columns = Map.of(
                 "a", 1, "b", 2, "c", 3, "d", 4,
                 "e", 5, "f", 6, "g", 7, "h", 8
