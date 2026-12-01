@@ -5,10 +5,12 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPiece.*;
 import chess.ChessPosition;
+import com.google.gson.Gson;
 import model.AuthData;
 import resultsandrequests.*;
 import ui.EscapeSequences;
 import websocket.NotificationObserver;
+import websocket.WebsocketCommunicator;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -21,13 +23,15 @@ import java.util.Scanner;
 
 public class ChessClient implements NotificationObserver {
     private final ServerFacade server;
+    private final WebsocketCommunicator ws;
     private State userState = State.LOGGED_OUT;
     private AuthData authData;
     private GameState gameState = GameState.OUT_GAME;
     private ChessGame.TeamColor teamColor;
 
-    public ChessClient(String serverURL) {
+    public ChessClient(String serverURL) throws ResponseException {
         server = new ServerFacade(serverURL);
+        ws = new WebsocketCommunicator(serverURL, this);
     }
 
     public void run() {
@@ -235,7 +239,7 @@ public class ChessClient implements NotificationObserver {
             System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
             System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
             for (int j = 0; j < 8; j++) {
-                ChessPiece piece = chessBoard.getPiece(new ChessPosition(i, j));
+                ChessPiece piece = chessBoard.getPiece(new ChessPosition(i + 1, j + 1));
                 if (piece == null) {
                     System.out.print(squareColor + "   ");
                 }
@@ -247,10 +251,13 @@ public class ChessClient implements NotificationObserver {
                         textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
                     }
                     String pieceChar = getPieceType(piece);
-                    System.out.print(textColor + " " + pieceChar + " ");
+                    System.out.print(squareColor + textColor + " " + pieceChar + " ");
                 }
                 squareColor = switchColors(squareColor);
             }
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            squareColor = switchColors(squareColor);
         }
         System.out.print(EscapeSequences.RESET_BG_COLOR);
         System.out.print("\n");
@@ -399,8 +406,9 @@ public class ChessClient implements NotificationObserver {
             else {
                 gameState = GameState.IN_GAME;
                 System.out.println("You have joined the game.\n");
+                ws.connect(authData.authToken(), gameID);
 
-                drawBoard(playerColor);
+                //drawBoard(playerColor);
             }
         } catch (Exception e) {
             handleErrors(e);
@@ -422,7 +430,8 @@ public class ChessClient implements NotificationObserver {
                     throw new ResponseException("Cannot observe a game that doesn't exist");
                 }
                 else {
-                    drawBoard("white");
+                    ws.connect(authData.authToken(), gameNum);
+                    //drawBoard("white");
                 }
             } catch (Exception e) {
                 handleErrors(e);
@@ -495,20 +504,31 @@ public class ChessClient implements NotificationObserver {
     }
 
     public void displayNotification(String message) {
-        System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "> " + message);
+        NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+        String notify = notification.getNotificationMessage();
+        System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "> " + notify);
     }
 
     public void displayError(String errorMessage) {
-        System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "Error: " + errorMessage);
+        ErrorMessage notification = new ErrorMessage(ServerMessage.ServerMessageType.NOTIFICATION, errorMessage);
+        String notify = notification.getErrorMessage();
+        System.out.println(EscapeSequences.SET_TEXT_COLOR_RED + "Error: " + notify);
     }
 
     @Override
-    public void notify(ServerMessage message) {
-       switch (message.getServerMessageType()) {
-           case NOTIFICATION -> displayNotification(((NotificationMessage) message).getNotificationMessage());
-           case ERROR -> displayError(((ErrorMessage) message).getErrorMessage());
-           case LOAD_GAME -> loadGame(((LoadGameMessage) message).getGame());
-       }
+    public void notify(ServerMessage serverMessage, String message) {
+        //System.out.println(serverMessage.getServerMessageType());
+        System.out.print(EscapeSequences.RESET_TEXT_COLOR + EscapeSequences.RESET_BG_COLOR);
+        try {
+            switch (serverMessage.getServerMessageType()) {
+                case NOTIFICATION -> displayNotification((new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message)).getNotificationMessage());
+                case ERROR -> displayError(message);
+                case LOAD_GAME -> loadGame(new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, new Gson().fromJson(message, ChessGame.class)).getGame());
+            }
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
     }
 }
 
