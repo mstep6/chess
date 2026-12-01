@@ -19,9 +19,6 @@ public class UserService {
     private AuthDAO authDAO;
     private GameDAO gameDAO;
 
-//    public UserService() throws SQLException, DataAccessException {
-//    }
-
     public UserService () throws SQLException, DataAccessException {
         try {
             userDAO = new UserDAODatabase();

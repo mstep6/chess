@@ -1,6 +1,8 @@
 package client;
 
 import com.google.gson.Gson;
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.WebSocketContainer;
 import model.AuthData;
 import resultsandrequests.*;
 
@@ -25,8 +27,6 @@ public class ServerFacade {
         this.authData = authData;
     }
 
-
-
     public State getUserState() {
         return userState;
     }
@@ -34,8 +34,6 @@ public class ServerFacade {
     public void setUserState(State userState) {
         this.userState = userState;
     }
-
-
 
     public ServerFacade(String url) {
         serverURL = url;
