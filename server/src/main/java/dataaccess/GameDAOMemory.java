@@ -51,4 +51,11 @@ public class GameDAOMemory implements GameDAO {
             index += 1;
         }
     }
+
+    @Override
+    public void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException {
+        System.out.print("Should call in the database");
+    }
+
+
 }

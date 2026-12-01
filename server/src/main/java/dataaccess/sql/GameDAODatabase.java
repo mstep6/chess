@@ -1,5 +1,6 @@
 package dataaccess.sql;
 
+import chess.ChessBoard;
 import chess.ChessGame;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
@@ -126,6 +127,21 @@ public class GameDAODatabase implements GameDAO {
         }
         catch (Exception e) {
             handleSQLDataExceptions(e, "Error occurred when player tried to join game");
+        }
+    }
+
+    public void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException {
+        var statement = "UPDATE games SET game = ? WHERE gameID = ?";
+        var jsonGame = new Gson().toJson(updatedGame);
+        try (Connection conn = getConnection()) {
+            try (var preparedStatement = conn.prepareStatement(statement)) {
+                preparedStatement.setString(1, jsonGame);
+                preparedStatement.setInt(2, gameID);
+                preparedStatement.executeUpdate();
+            }
+        }
+        catch (Exception e) {
+            handleSQLDataExceptions(e, "Error occurred when updating game in the database after player made move.");
         }
     }
 }
