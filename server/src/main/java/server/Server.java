@@ -10,19 +10,20 @@ import io.javalin.http.Context;
 import resultsandrequests.*;
 import service.GameService;
 import service.UserService;
-import webSocket.webSocketHandler;
+import websocket.ConnectionManager;
+import websocket.WebSocketHandler;
 
 public class Server {
     private UserService userService;
     private GameService gameService;
     private Javalin javalin;
-    private webSocketHandler webSocketHandler;
+    private WebSocketHandler webSocketHandler;
 
     public Server() {
         try {
             userService = new UserService();
             gameService = new GameService();
-            webSocketHandler = new webSocketHandler();
+            webSocketHandler = new WebSocketHandler(new ConnectionManager(), gameService);
             javalin = Javalin.create(config -> config.staticFiles.add("web"))
                     // Register your endpoints and exception handlers here.
                     .delete("/db", this::clearDb)
@@ -212,6 +213,8 @@ public class Server {
         try {
             userService.clearDatabase();
             gameService.setGameID(0);
+            webSocketHandler.clearConnections();
+
         } catch (Exception e) {
             if (e instanceof DataAccessException) {
                 setStatus(500, ctx);

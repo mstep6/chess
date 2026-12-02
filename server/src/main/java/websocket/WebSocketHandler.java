@@ -1,6 +1,8 @@
 package websocket;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
@@ -9,20 +11,22 @@ import dataaccess.UserDAO;
 import io.javalin.websocket.*;
 import model.AuthData;
 import model.GameData;
-import org.eclipse.jetty.server.Authentication;
 import org.jetbrains.annotations.NotNull;
 import service.GameService;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler{
 
-    private final ConnectionManager connections;
+    private ConnectionManager connections;
     private GameService gameService;
     private GameDAO gameDAO;
     private UserDAO userDAO;
@@ -55,7 +59,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         if (commandType.equals(UserGameCommand.CommandType.MAKE_MOVE)) {
             MakeMoveCommand makeMoveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
             var connection = new SessionConnection(ctx.session);
-//            makeMove(makeMoveCommand, connection);
+            makeMove(makeMoveCommand, connection);
         }
         else {
             var connection = new SessionConnection(ctx.session);
@@ -63,23 +67,40 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case CONNECT -> connect(userGameCommand, connection);
                 case LEAVE -> leave(userGameCommand, connection);
                 case RESIGN -> resign(userGameCommand, connection);
+                case REDRAW -> redraw(userGameCommand, connection);
             }
+        }
+    }
+
+    private void checkAuthGameData(AuthData authData, GameData gameData, Connection connection) throws IOException {
+        if (authData == null) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "User is not authenticated to connect to game.");
+            connection.send(new Gson().toJson(errorMessage));
+        }
+        if (gameData == null) {
+            ErrorMessage errorMessage = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "Game ID is invalid");
+            connection.send(new Gson().toJson(errorMessage));
         }
     }
 
     private void connect(UserGameCommand userGameCommand, Connection connection) throws DataAccessException, IOException {
         connections.add(userGameCommand.getGameID(), connection);
+        ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
         AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
         GameData gameData = gameDAO.findGame(userGameCommand.getGameID());
-
-        //send loadGame message to root client
-        LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.game());
-        connection.send(new Gson().toJson(loadGameMessage));
+        checkAuthGameData(authData, gameData, connection);
+        if (authData.username().equals(gameData.blackUsername())) {
+            perspective = ChessGame.TeamColor.BLACK;
+        }
 
         //send notification to all other clients
         var message = String.format("%s joined game %d", authData.username(), userGameCommand.getGameID());
         NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+
+        //send loadGame message to root client
+        LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.game(), perspective);
         connections.broadcast(userGameCommand.getGameID(), connection, notification);
+        connection.send(new Gson().toJson(loadGameMessage));
     }
 
     private void leave(UserGameCommand userGameCommand, Connection connection) throws DataAccessException {
@@ -98,8 +119,66 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.removeGame(userGameCommand.getGameID());
     }
 
-//    private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) {
-//
-//    }
+    private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) throws DataAccessException, InvalidMoveException, IOException {
+        AuthData authData = authDAO.findUser(makeMoveCommand.getAuthToken());
+        GameData gameData = gameDAO.findGame(makeMoveCommand.getGameID());
+        checkAuthGameData(authData, gameData, connection);
+        ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
+        ChessGame.TeamColor otherTeamColor = ChessGame.TeamColor.BLACK;
+        if (authData.username().equals(gameData.blackUsername())) {
+            perspective = ChessGame.TeamColor.BLACK;
+            otherTeamColor = ChessGame.TeamColor.WHITE;
+        }
+        ChessMove move = makeMoveCommand.getMove();
+        ChessGame game = gameData.game();
+        try {
+            game.makeMove(move);
+            gameDAO.updateBoard(game, makeMoveCommand.getGameID());
+        }
+        catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+
+        LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game, perspective);
+        var message = String.format("%s moved from %s to %s.", authData.username(), move.getStartPosition(), move.getEndPosition());
+        NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+        connections.broadcast(makeMoveCommand.getGameID(), null, loadGameMessage);
+        connections.broadcast(makeMoveCommand.getGameID(), connection, notification);
+
+        if (game.isInCheck(otherTeamColor)) {
+            String colorInCheck = "black";
+            if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
+                colorInCheck = "white";
+            }
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in check", colorInCheck));
+            connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
+        }
+
+        if (game.isInCheckmate(otherTeamColor)) {
+            String colorInCheckmate = "black";
+            if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
+                colorInCheckmate = "white";
+            }
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in checkmate", colorInCheckmate));
+            connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
+        }
+    }
+
+    private void redraw(UserGameCommand userGameCommand, Connection connection) throws DataAccessException, IOException {
+        ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
+        AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
+        GameData gameData = gameDAO.findGame(userGameCommand.getGameID());
+        if (authData.username().equals(gameData.blackUsername())) {
+            perspective = ChessGame.TeamColor.BLACK;
+        }
+
+        LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, gameData.game(), perspective);
+        connection.send(new Gson().toJson(loadGameMessage));
+    }
+
+    public void clearConnections() throws DataAccessException {
+        connections = new ConnectionManager();
+        gameService = new GameService();
+    }
 
 }
