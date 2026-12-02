@@ -33,6 +33,11 @@ public class ChessClient implements NotificationObserver {
     private String currWhiteUsername = null;
     private String currBlackUsername = null;
 
+    Map<String, Integer> columns = Map.of(
+            "a", 1, "b", 2, "c", 3, "d", 4,
+            "e", 5, "f", 6, "g", 7, "h", 8
+    );
+
     public ChessClient(String serverURL) throws ResponseException {
         server = new ServerFacade(serverURL);
         ws = new WebsocketCommunicator(serverURL, this);
@@ -98,112 +103,6 @@ public class ChessClient implements NotificationObserver {
             return EscapeSequences.SET_BG_COLOR_WHITE;
         }
         return EscapeSequences.SET_BG_COLOR_DARK_GREEN;
-    }
-
-    public void addPawnsToBoard(String pieceColor, String perspective) {
-        String squareColor;
-        if (pieceColor.equals(EscapeSequences.SET_TEXT_COLOR_BLACK) && perspective.equals("white")) {
-            squareColor = EscapeSequences.SET_BG_COLOR_DARK_GREEN;
-        }
-        else if (pieceColor.equals(EscapeSequences.SET_TEXT_COLOR_BLACK) && perspective.equals("black")) {
-            squareColor = EscapeSequences.SET_BG_COLOR_WHITE;
-        }
-        else if (pieceColor.equals(EscapeSequences.SET_TEXT_COLOR_BLUE) && perspective.equals("white"))  {
-            squareColor = EscapeSequences.SET_BG_COLOR_WHITE;
-        }
-        else {
-            squareColor = EscapeSequences.SET_BG_COLOR_DARK_GREEN;
-        }
-        for (int i = 0; i < 8; i++) {
-            System.out.print(squareColor +pieceColor + " P ");
-            squareColor = switchColors(squareColor);
-        }
-        System.out.print(EscapeSequences.RESET_TEXT_COLOR + EscapeSequences.RESET_BG_COLOR);
-    }
-
-    public void addPieces(String pieceColor, String currColor, String perspective) {
-        String[] black = {" R ", " N ", " B ", " K ", " Q ", " B ", " N ", " R "};
-        String[] white = {" R ", " N ", " B ", " Q ", " K ", " B ", " N ", " R "};
-        String[] order;
-        if (perspective.equals("black")) {
-            order = black;
-        }
-        else {
-            order = white;
-        }
-        System.out.print(pieceColor + currColor + order[0]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[1]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[2]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[3]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[4]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[5]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor  + currColor + order[6]);
-        currColor = switchColors(currColor);
-        System.out.print(pieceColor + currColor + order[7]);
-    }
-
-    public void drawBoardSquares(int[] rows, String perspective) {
-        String currColor = EscapeSequences.SET_BG_COLOR_WHITE;
-
-        for (int i = 0; i < 8; i++) {
-            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
-            System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
-            if (i == 1 && perspective.equals("black")) {
-                addPawnsToBoard(EscapeSequences.SET_TEXT_COLOR_BLUE, "black");
-            }
-            else if (i == 6 && perspective.equals("white")) {
-                addPawnsToBoard(EscapeSequences.SET_TEXT_COLOR_BLUE, "white");
-            }
-            else if (i == 1 && perspective.equals("white")) {
-                addPawnsToBoard(EscapeSequences.SET_TEXT_COLOR_BLACK, "white");
-            }
-            else if (i == 6 && perspective.equals("black")) {
-                addPawnsToBoard(EscapeSequences.SET_TEXT_COLOR_BLACK, "black");
-            }
-            else if (i == 0 && perspective.equals("black")) {
-                addPieces(EscapeSequences.SET_TEXT_COLOR_BLUE, currColor, perspective);
-            }
-            else if (i == 7 && perspective.equals("white")) {
-                addPieces(EscapeSequences.SET_TEXT_COLOR_BLUE, currColor, perspective);
-            }
-            else if (i == 0 && perspective.equals("white")) {
-                addPieces(EscapeSequences.SET_TEXT_COLOR_BLACK, currColor, perspective);
-            }
-            else if (i == 7 && perspective.equals("black")) {
-                addPieces(EscapeSequences.SET_TEXT_COLOR_BLACK, currColor, perspective);
-            }
-            else {
-                for (int j = 0; j < 8; j++) {
-                System.out.print(currColor + "   ");
-                currColor = switchColors(currColor);
-                }
-            }
-
-            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
-            System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
-            currColor = switchColors(currColor);
-        }
-        System.out.print(EscapeSequences.RESET_TEXT_COLOR);
-    }
-
-    public void drawBoard(String color) {
-        String[] columns = new String[]{"a", "b", "c", "d", "e", "f", "g", "h"};
-        int[] rows = new int[]{8, 7, 6, 5, 4, 3, 2, 1};
-        if (color.toLowerCase().equals("black")) {
-            columns = new String[] {"h", "g", "f", "e", "d", "c", "b", "a"};
-            rows = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
-        }
-        drawLabeledColumns(columns);
-        drawBoardSquares(rows, color.toLowerCase());
-        System.out.print(EscapeSequences.RESET_BG_COLOR);
-        System.out.print("\n");
-        drawLabeledColumns(columns);
     }
 
     public String getPieceType(ChessPiece piece) {
@@ -527,7 +426,13 @@ public class ChessClient implements NotificationObserver {
     }
 
     private void highlight(String[] params) {
-        System.out.println("filler");
+        Integer col = columns.get(params[0]);
+        int row = Integer.parseInt(params[1]);
+        ChessPosition chessPosition = new ChessPosition(row, col);
+        ChessGame game = new ChessGame();
+
+
+
     }
 
     private void redrawBoard() throws ResponseException {
@@ -553,10 +458,6 @@ public class ChessClient implements NotificationObserver {
         if (gameState.equals(GameState.OBSERVER)) {
             throw new ResponseException("You cannot make moves as an observer");
         }
-        Map<String, Integer> columns = Map.of(
-                "a", 1, "b", 2, "c", 3, "d", 4,
-                "e", 5, "f", 6, "g", 7, "h", 8
-        );
         String positions = "";
         String promotionPiece = null;
         if (params.length == 2) {
