@@ -9,6 +9,7 @@ import resultsandrequests.*;
 import ui.EscapeSequences;
 import websocket.NotificationObserver;
 import websocket.WebsocketCommunicator;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -74,6 +75,7 @@ public class ChessClient implements NotificationObserver {
                 case "highlight" -> highlight(params);
                 case "redraw" -> redrawBoard();
                 case "move" -> move(params);
+                case "leave" -> leave();
                 default -> help();
             };
         } catch (Exception e) {
@@ -619,6 +621,19 @@ public class ChessClient implements NotificationObserver {
             else if (perspective.equals(ChessGame.TeamColor.BLACK)) {
                 drawCurrentBoard(board, ChessGame.TeamColor.WHITE);
             }
+        }
+    }
+
+    public void leave() throws ResponseException {
+        ws.leave(authData.authToken(), currGameID);
+        currGameID = null;
+        teamColor = null;
+        gameState = GameState.OUT_GAME;
+        if (authData.username().equals(currWhiteUsername)) {
+            currWhiteUsername = null;
+        }
+        else if (authData.username().equals(currBlackUsername)) {
+            currBlackUsername = null;
         }
     }
 
