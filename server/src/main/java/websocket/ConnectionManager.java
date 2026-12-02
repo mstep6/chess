@@ -32,7 +32,8 @@ public class ConnectionManager {
     public void removePlayer(Integer gameID, Connection session) {
         if (connections.containsKey(gameID)) {
             ArrayList<Connection> sessions = connections.get(gameID);
-            for (Connection player : sessions) {
+            ArrayList<Connection> copy = new ArrayList<>(sessions);
+            for (Connection player : copy) {
                 if (player.equals(session)) {
                     sessions.remove(session);
                 }
@@ -45,7 +46,8 @@ public class ConnectionManager {
 
         if (connections.containsKey(gameID)) {
             var gameSessions = connections.get(gameID);
-            for (Connection session : gameSessions) {
+            var copy = new ArrayList<Connection>(gameSessions);
+            for (Connection session : copy) {
                 if (session.equals(excludeSession)) {
                     continue;
                 }
