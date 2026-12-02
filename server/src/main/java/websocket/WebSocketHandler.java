@@ -134,24 +134,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         try {
             game.makeMove(move);
             gameDAO.updateBoard(game, makeMoveCommand.getGameID());
+            LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game, perspective);
+            var message = String.format("%s moved from %s to %s.", authData.username(), move.getStartPosition(), move.getEndPosition());
+            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            connections.broadcast(makeMoveCommand.getGameID(), null, loadGameMessage);
+            connections.broadcast(makeMoveCommand.getGameID(), connection, notification);
         }
         catch (Exception e) {
             System.out.println(e.getMessage());
-        }
-
-        LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game, perspective);
-        var message = String.format("%s moved from %s to %s.", authData.username(), move.getStartPosition(), move.getEndPosition());
-        NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
-        connections.broadcast(makeMoveCommand.getGameID(), null, loadGameMessage);
-        connections.broadcast(makeMoveCommand.getGameID(), connection, notification);
-
-        if (game.isInCheck(otherTeamColor)) {
-            String colorInCheck = "black";
-            if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
-                colorInCheck = "white";
+            if (e instanceof InvalidMoveException) {
+                ErrorMessage notification = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "That is an invalid move");
+                connection.send(new Gson().toJson(notification));
             }
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in check", colorInCheck));
-            connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
 
         if (game.isInCheckmate(otherTeamColor)) {
@@ -160,6 +154,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 colorInCheckmate = "white";
             }
             NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in checkmate", colorInCheckmate));
+            connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
+        }
+        else if (game.isInCheck(otherTeamColor)){
+            String colorInCheck = "black";
+            if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
+                colorInCheck = "white";
+            }
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in check", colorInCheck));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
     }
