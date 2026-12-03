@@ -14,4 +14,5 @@ public interface GameDAO {
     void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException;
     void setGameOver(Integer gameID);
     boolean checkGameStatus(Integer gameID) throws DataAccessException;
+    void updateUsernamesAfterLeave(GameData gameData, String currUsername) throws DataAccessException;
 }

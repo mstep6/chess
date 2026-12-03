@@ -75,5 +75,18 @@ public class GameDAOMemory implements GameDAO {
         }
     }
 
-
+    @Override
+    public void updateUsernamesAfterLeave(GameData gameData, String currUsername) throws DataAccessException {
+        int index = 0;
+        for (var game : GAME_INFO) {
+            if (game == gameData) {
+                if (gameData.whiteUsername().equals(currUsername)) {
+                    GAME_INFO.set(index, new GameData(gameData.gameID(), null, game.blackUsername(), gameData.gameName(), gameData.game()));
+                } else {
+                    GAME_INFO.set(index, new GameData(gameData.gameID(), game.whiteUsername(), null, gameData.gameName(), gameData.game()));
+                }
+            }
+            index++;
+        }
+    }
 }

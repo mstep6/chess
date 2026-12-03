@@ -133,6 +133,26 @@ public class GameDAODatabase implements GameDAO {
         }
     }
 
+    public void updateUsernamesAfterLeave(GameData gameData, String currUsername) throws DataAccessException {
+        var statement = "";
+        if (gameData.whiteUsername() != null && gameData.whiteUsername().equals(currUsername)) {
+            statement = "UPDATE games SET whiteUsername = null WHERE gameID = ?";
+        }
+        else if (gameData.blackUsername() != null && gameData.blackUsername().equals(currUsername)) {
+            statement = "UPDATE games SET blackUsername = null WHERE gameID = ?";
+        }
+
+        try (Connection conn = getConnection()) {
+            try (var preparedStatement = conn.prepareStatement(statement)) {
+                preparedStatement.setInt(1, gameData.gameID());
+                preparedStatement.executeUpdate();
+            }
+        }
+        catch (Exception e) {
+            handleSQLDataExceptions(e, "Error occurred when player tried to leave game");
+        }
+    }
+
 
     public void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException {
         var statement = "UPDATE games SET game = ? WHERE gameID = ?";

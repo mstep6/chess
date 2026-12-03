@@ -105,6 +105,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void leave(UserGameCommand userGameCommand, Connection connection) throws DataAccessException {
         AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
+        GameData gameData = gameDAO.findGame(userGameCommand.getGameID());
+        if (authData.username().equals(gameData.whiteUsername()) || authData.username().equals(gameData.blackUsername())) {
+            gameDAO.updateUsernamesAfterLeave(gameData, authData.username());
+        }
         var message = String.format("%s left game %d", authData.username(), userGameCommand.getGameID());
         NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
         connections.broadcast(userGameCommand.getGameID(), connection, notification);
