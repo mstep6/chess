@@ -16,10 +16,7 @@ import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Scanner;
+import java.util.*;
 
 
 public class ChessClient implements NotificationObserver {
@@ -32,6 +29,7 @@ public class ChessClient implements NotificationObserver {
     private Integer currGameID;
     private String currWhiteUsername = null;
     private String currBlackUsername = null;
+    ChessGame currGame = null;
 
     Map<String, Integer> columns = Map.of(
             "a", 1, "b", 2, "c", 3, "d", 4,
@@ -81,8 +79,10 @@ public class ChessClient implements NotificationObserver {
                 case "redraw" -> redrawBoard();
                 case "move" -> move(params);
                 case "leave" -> leave();
+                case "resign" -> resign();
                 default -> help();
-            };
+            }
+            ;
         } catch (Exception e) {
             System.out.println(e.getMessage());
         }
@@ -110,20 +110,15 @@ public class ChessClient implements NotificationObserver {
         String pieceChar = "";
         if (pieceType.equals(PieceType.PAWN)) {
             pieceChar = "P";
-        }
-        else if (pieceType.equals(PieceType.ROOK)) {
+        } else if (pieceType.equals(PieceType.ROOK)) {
             pieceChar = "R";
-        }
-        else if (pieceType.equals(PieceType.BISHOP)) {
+        } else if (pieceType.equals(PieceType.BISHOP)) {
             pieceChar = "B";
-        }
-        else if (pieceType.equals(PieceType.KNIGHT)) {
+        } else if (pieceType.equals(PieceType.KNIGHT)) {
             pieceChar = "N";
-        }
-        else if (pieceType.equals(PieceType.KING)) {
+        } else if (pieceType.equals(PieceType.KING)) {
             pieceChar = "K";
-        }
-        else if (pieceType.equals(PieceType.QUEEN)) {
+        } else if (pieceType.equals(PieceType.QUEEN)) {
             pieceChar = "Q";
         }
         return pieceChar;
@@ -142,15 +137,14 @@ public class ChessClient implements NotificationObserver {
             System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
             System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
             for (int j = 0; j < 8; j++) {
-                ChessPiece piece = chessBoard.getPiece(new ChessPosition(i + 1, j + 1));
+                ChessPosition currPos = new ChessPosition(i + 1, j + 1);
+                ChessPiece piece = chessBoard.getPiece(currPos);
                 if (piece == null) {
                     System.out.print(squareColor + "   ");
-                }
-                else {
+                } else {
                     if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
                         textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
-                    }
-                    else {
+                    } else {
                         textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
                     }
                     String pieceChar = getPieceType(piece);
@@ -170,7 +164,7 @@ public class ChessClient implements NotificationObserver {
 
     public void drawBlack(ChessBoard chessBoard) {
         System.out.print("\n");
-        String[] columns = new String[] {"h", "g", "f", "e", "d", "c", "b", "a"};
+        String[] columns = new String[]{"h", "g", "f", "e", "d", "c", "b", "a"};
         int[] rows = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
 
         drawLabeledColumns(columns);
@@ -184,12 +178,10 @@ public class ChessClient implements NotificationObserver {
                 ChessPiece piece = chessBoard.getPiece(new ChessPosition(i + 1, j + 1));
                 if (piece == null) {
                     System.out.print(squareColor + "   ");
-                }
-                else {
+                } else {
                     if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
                         textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
-                    }
-                    else {
+                    } else {
                         textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
                     }
                     String pieceChar = getPieceType(piece);
@@ -210,10 +202,107 @@ public class ChessClient implements NotificationObserver {
     public void drawCurrentBoard(ChessBoard chessBoard, ChessGame.TeamColor perspective) {
         if (perspective.equals(ChessGame.TeamColor.WHITE)) {
             drawWhite(chessBoard);
-        }
-        else {
+        } else {
             drawBlack(chessBoard);
         }
+    }
+
+    public void highlightWhite(ChessBoard chessBoard, Collection<ChessMove> validMoves, ChessPosition startPos) {
+        System.out.print("\n");
+        String[] columns = new String[]{"a", "b", "c", "d", "e", "f", "g", "h"};
+        int[] rows = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
+
+        drawLabeledColumns(columns);
+
+        String squareColor = EscapeSequences.SET_BG_COLOR_WHITE;
+        String textColor;
+        for (int i = 7; i >= 0; i--) {
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            for (int j = 0; j < 8; j++) {
+                ChessPosition currPos = new ChessPosition(i + 1, j + 1);
+                ChessPiece piece = chessBoard.getPiece(currPos);
+                ChessMove move = new ChessMove(startPos, currPos, null);
+                if (validMoves.contains(move) && piece == null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + "   ");
+                } else if (validMoves.contains(move) && piece != null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
+                } else if (piece == null) {
+                    System.out.print(squareColor + "   ");
+                } else {
+                    if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
+                    }
+                    else {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+                    }
+                    if (currPos.equals(startPos)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_RED + textColor + " " + getPieceType(piece) + " ");
+                    }
+                    else {
+                        String pieceChar = getPieceType(piece);
+                        System.out.print(squareColor + textColor + " " + pieceChar + " ");
+                    }
+                }
+                squareColor = switchColors(squareColor);
+            }
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            squareColor = switchColors(squareColor);
+        }
+        System.out.print(EscapeSequences.RESET_BG_COLOR);
+        System.out.print("\n");
+        drawLabeledColumns(columns);
+        setupUserPrompt();
+    }
+
+    public void highlightBlack(ChessBoard chessBoard, Collection<ChessMove> validMoves, ChessPosition startPos) {
+        System.out.print("\n");
+        String[] columns = new String[]{"h", "g", "f", "e", "d", "c", "b", "a"};
+        int[] rows = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
+
+        drawLabeledColumns(columns);
+
+        String squareColor = EscapeSequences.SET_BG_COLOR_WHITE;
+        String textColor;
+        for (int i = 0; i < 8; i++) {
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            for (int j = 7; j >= 0; j--) {
+                ChessPosition currPos = new ChessPosition(i + 1, j + 1);
+                ChessPiece piece = chessBoard.getPiece(currPos);
+                ChessMove move = new ChessMove(startPos, currPos, null);
+                if (validMoves.contains(move) && piece == null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + "   ");
+                } else if (validMoves.contains(move) && piece != null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
+                } else if (piece == null) {
+                    System.out.print(squareColor + "   ");
+                } else {
+                    if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
+                    }
+                    else {
+                        textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+                    }
+                    if (currPos.equals(startPos)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_RED + textColor + " " + getPieceType(piece) + " ");
+                    }
+                    else {
+                        String pieceChar = getPieceType(piece);
+                        System.out.print(squareColor + textColor + " " + pieceChar + " ");
+                    }
+                }
+                squareColor = switchColors(squareColor);
+            }
+            System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
+            System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
+            squareColor = switchColors(squareColor);
+        }
+        System.out.print(EscapeSequences.RESET_BG_COLOR);
+        System.out.print("\n");
+        drawLabeledColumns(columns);
+        setupUserPrompt();
     }
 
     public void help() {
@@ -426,11 +515,25 @@ public class ChessClient implements NotificationObserver {
     }
 
     private void highlight(String[] params) {
-        Integer col = columns.get(params[0]);
-        int row = Integer.parseInt(params[1]);
+        Integer col = columns.get(params[0].substring(0, 1));
+        int row = Integer.parseInt(params[0].substring(1));
         ChessPosition chessPosition = new ChessPosition(row, col);
-        ChessGame game = new ChessGame();
-
+        try {
+            var validMoves = currGame.validMoves(chessPosition);
+            if (validMoves == null) {
+                throw new ResponseException("Must input a position that has a piece");
+            }
+            if (authData.username().equals(currBlackUsername)) {
+                highlightBlack(currGame.getBoard(), validMoves, chessPosition);
+            }
+            else {
+                highlightWhite(currGame.getBoard(), validMoves, chessPosition);
+            }
+        } catch (Exception e) {
+            if (e instanceof ResponseException) {
+                System.out.println(e.getMessage());
+            }
+        }
 
 
     }
@@ -504,6 +607,7 @@ public class ChessClient implements NotificationObserver {
 
     public void loadGame(LoadGameMessage loadGameMessage) {
         ChessGame game = loadGameMessage.getGame();
+        currGame = game;
         ChessBoard board = game.getBoard();
         ChessGame.TeamColor perspective = loadGameMessage.getPerspective();
         if (authData.username().equals(currWhiteUsername)) {
@@ -536,6 +640,18 @@ public class ChessClient implements NotificationObserver {
         else if (authData.username().equals(currBlackUsername)) {
             currBlackUsername = null;
         }
+    }
+
+    public void resign() throws ResponseException {
+        if (!Objects.equals(authData.username(), currBlackUsername) && !Objects.equals(authData.username(), currWhiteUsername)) {
+            throw new ResponseException("Observer cannot resign from game");
+        }
+        ws.resign(authData.authToken(), currGameID);
+        currGameID = null;
+        teamColor = null;
+        gameState = GameState.OUT_GAME;
+        currBlackUsername = null;
+        currWhiteUsername = null;
     }
 
     public void displayNotification(NotificationMessage notificationMessage) {
