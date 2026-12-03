@@ -4,14 +4,17 @@ import chess.ChessGame;
 import model.GameData;
 import resultsandrequests.JoinGameRequest;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 
 public class GameDAOMemory implements GameDAO {
     private final static ArrayList<GameData> GAME_INFO = new ArrayList<>();
+    private HashMap<Integer, Boolean> gameStatus = new HashMap<Integer, Boolean>();
 
     public int createGame(GameData gameData) {
         int gameID = gameData.gameID();
         GAME_INFO.add(gameData);
+        gameStatus.put(gameID, false);
         return gameID;
     }
     public void clearGameData() {
@@ -55,6 +58,21 @@ public class GameDAOMemory implements GameDAO {
     @Override
     public void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException {
         System.out.print("Should call in the database");
+    }
+
+    public void setGameOver(Integer gameID) {
+        if (gameStatus.containsKey(gameID)) {
+            gameStatus.replace(gameID, true);
+        }
+    }
+
+    public boolean checkGameStatus(Integer gameID) throws DataAccessException {
+        if (gameStatus.containsKey(gameID)) {
+            return gameStatus.get(gameID);
+        }
+        else {
+            throw new DataAccessException("Game ID does not exist");
+        }
     }
 
 

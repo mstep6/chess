@@ -111,12 +111,23 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.removePlayer(userGameCommand.getGameID(), connection);
     }
 
-    private void resign(UserGameCommand userGameCommand, Connection connection) throws DataAccessException {
-        AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
-        var message = String.format("%s resigned from game %d. The game is now over.", authData.username(), userGameCommand.getGameID());
-        NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
-        connections.broadcast(userGameCommand.getGameID(), null, notification);
-        connections.removeGame(userGameCommand.getGameID());
+    private void resign(UserGameCommand userGameCommand, Connection connection) throws DataAccessException, IOException {
+        try {
+            AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
+            GameData gameData = gameDAO.findGame(userGameCommand.getGameID());
+            if (!authData.username().equals(gameData.blackUsername()) && !authData.username().equals(gameData.whiteUsername())) {
+                throw new Exception("You cannot resign from a game because you are observer. You can leave the game instead.");
+            }
+            gameDAO.setGameOver(gameData.gameID());
+            var message = String.format("%s resigned from game %d. The game is now over.", authData.username(), userGameCommand.getGameID());
+            NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
+            connections.broadcast(userGameCommand.getGameID(), null, notification);
+            //connections.removeGame(userGameCommand.getGameID());
+        }
+        catch(Exception e) {
+            ErrorMessage notification = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
+            connection.send(new Gson().toJson(notification));
+        }
     }
 
     private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) throws DataAccessException, InvalidMoveException, IOException {
@@ -131,7 +142,17 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
         ChessMove move = makeMoveCommand.getMove();
         ChessGame game = gameData.game();
+
         try {
+            if (gameDAO.checkGameStatus(gameData.gameID())) {
+                throw new InvalidMoveException("This game is over. You cannot make any more moves");
+            }
+            if (perspective != game.getTeamTurn()) {
+                throw new InvalidMoveException("You cannot move your opponent's piece.");
+            }
+            if (!authData.username().equals(gameData.blackUsername()) && !authData.username().equals(gameData.whiteUsername())) {
+                throw new InvalidMoveException("Observers cannot make moves");
+            }
             game.makeMove(move);
             gameDAO.updateBoard(game, makeMoveCommand.getGameID());
             LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game, perspective);
@@ -141,9 +162,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             connections.broadcast(makeMoveCommand.getGameID(), connection, notification);
         }
         catch (Exception e) {
-            System.out.println(e.getMessage());
+            //System.out.println(e.getMessage());
             if (e instanceof InvalidMoveException) {
-                ErrorMessage notification = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, "That is an invalid move");
+                ErrorMessage notification = new ErrorMessage(ServerMessage.ServerMessageType.ERROR, e.getMessage());
                 connection.send(new Gson().toJson(notification));
             }
         }

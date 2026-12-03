@@ -3,5 +3,6 @@ package client;
 public enum GameState {
     IN_GAME,
     OUT_GAME,
-    OBSERVER
+    OBSERVER,
+    GAME_OVER
 }

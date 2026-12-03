@@ -577,6 +577,9 @@ public class ChessClient implements NotificationObserver {
         if (gameState.equals(GameState.OBSERVER)) {
             throw new ResponseException("You cannot make moves as an observer");
         }
+        if (gameState.equals(GameState.GAME_OVER)) {
+            throw new ResponseException("This game is over, so you can no longer make any moves");
+        }
         String positions = "";
         String promotionPiece = null;
         if (params.length == 2) {
@@ -663,11 +666,11 @@ public class ChessClient implements NotificationObserver {
             throw new ResponseException("Observer cannot resign from game");
         }
         ws.resign(authData.authToken(), currGameID);
-        currGameID = null;
-        teamColor = null;
-        gameState = GameState.OUT_GAME;
-        currBlackUsername = null;
-        currWhiteUsername = null;
+//        currGameID = null;
+//        teamColor = null;
+        gameState = GameState.GAME_OVER;
+//        currBlackUsername = null;
+//        currWhiteUsername = null;
     }
 
     public void displayNotification(NotificationMessage notificationMessage) {

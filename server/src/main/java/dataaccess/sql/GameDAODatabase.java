@@ -12,10 +12,12 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import static dataaccess.DatabaseManager.*;
 
 public class GameDAODatabase implements GameDAO {
+    HashMap<Integer, Boolean> gameStatus = new HashMap<>();
 
     public GameDAODatabase() throws SQLException, DataAccessException {
         try {
@@ -55,6 +57,7 @@ public class GameDAODatabase implements GameDAO {
                     gameID = result.getInt(1);
                     //System.out.println(gameID);
                 }
+                gameStatus.put(gameID, false);
                 return gameID;
             }
         }
@@ -130,6 +133,7 @@ public class GameDAODatabase implements GameDAO {
         }
     }
 
+
     public void updateBoard(ChessGame updatedGame, Integer gameID) throws DataAccessException {
         var statement = "UPDATE games SET game = ? WHERE gameID = ?";
         var jsonGame = new Gson().toJson(updatedGame);
@@ -142,6 +146,21 @@ public class GameDAODatabase implements GameDAO {
         }
         catch (Exception e) {
             handleSQLDataExceptions(e, "Error occurred when updating game in the database after player made move.");
+        }
+    }
+
+    public void setGameOver(Integer gameID) {
+        if (gameStatus.containsKey(gameID)) {
+            gameStatus.replace(gameID, true);
+        }
+    }
+
+    public boolean checkGameStatus(Integer gameID) throws DataAccessException {
+        if (gameStatus.containsKey(gameID)) {
+            return gameStatus.get(gameID);
+        }
+        else {
+            throw new DataAccessException("Game ID does not exist");
         }
     }
 }
