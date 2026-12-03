@@ -5,27 +5,27 @@ import chess.ChessPiece;
 import chess.ChessPosition;
 
 public class MakeMoveCommand extends UserGameCommand{
-    private final ChessMove chessMove;
+    private ChessMove move;
 
-    public MakeMoveCommand(CommandType commandType, String authToken, Integer gameID, ChessMove chessMove) {
+    public MakeMoveCommand(CommandType commandType, String authToken, Integer gameID, ChessMove move) {
         super(commandType, authToken, gameID);
-        this.chessMove = chessMove;
+        this.move = move;
     }
 
-    public ChessMove getChessMove() {
-        return chessMove;
+    public ChessMove getMove() {
+        return move;
     }
 
     public ChessPosition getStartPosition() {
-        return chessMove.getStartPosition();
+        return move.getStartPosition();
     }
 
     public ChessPosition getEndPosition() {
-        return chessMove.getEndPosition();
+        return move.getEndPosition();
     }
 
     public ChessPiece.PieceType getPromotionPiece() {
-        return chessMove.getPromotionPiece();
+        return move.getPromotionPiece();
     }
 
 }
