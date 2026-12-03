@@ -118,6 +118,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             if (!authData.username().equals(gameData.blackUsername()) && !authData.username().equals(gameData.whiteUsername())) {
                 throw new Exception("You cannot resign from a game because you are observer. You can leave the game instead.");
             }
+            if (gameDAO.checkGameStatus(gameData.gameID())) {
+                throw new Exception("This game is already over, so you cannot resign.");
+            }
             gameDAO.setGameOver(gameData.gameID());
             var message = String.format("%s resigned from game %d. The game is now over.", authData.username(), userGameCommand.getGameID());
             NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
