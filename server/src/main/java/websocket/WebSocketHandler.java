@@ -86,15 +86,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void connect(UserGameCommand userGameCommand, Connection connection) throws DataAccessException, IOException {
         connections.add(userGameCommand.getGameID(), connection);
         ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
+        String status = "a player";
         AuthData authData = authDAO.findUser(userGameCommand.getAuthToken());
         GameData gameData = gameDAO.findGame(userGameCommand.getGameID());
         checkAuthGameData(authData, gameData, connection);
         if (authData.username().equals(gameData.blackUsername())) {
             perspective = ChessGame.TeamColor.BLACK;
         }
-
+        if (!authData.username().equals(gameData.blackUsername()) && !authData.username().equals(gameData.whiteUsername())) {
+            status = "an observer";
+        }
         //send notification to all other clients
-        var message = String.format("%s joined game %d", authData.username(), userGameCommand.getGameID());
+        var message = String.format("%s joined game %d as %s", authData.username(), userGameCommand.getGameID(), status);
         NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
 
         //send loadGame message to root client
