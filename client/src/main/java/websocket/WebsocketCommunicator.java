@@ -8,6 +8,9 @@ import resultsandrequests.JoinGameRequest;
 import ui.EscapeSequences;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -28,8 +31,21 @@ public class WebsocketCommunicator extends Endpoint {
             this.session = container.connectToServer(this, socketURI);
 
             this.session.addMessageHandler(String.class, message -> {
-                ServerMessage notification = new Gson().fromJson(message, ServerMessage.class);
-                notificationObserver.notify(notification, message);
+                ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);
+                var type = serverMessage.getServerMessageType();
+                if (type.equals(ServerMessage.ServerMessageType.NOTIFICATION)) {
+                    NotificationMessage notificationMessage = new Gson().fromJson(message, NotificationMessage.class);
+                    notificationObserver.notify(notificationMessage);
+                }
+                else if (type.equals(ServerMessage.ServerMessageType.LOAD_GAME)) {
+                    LoadGameMessage loadGameMessage = new Gson().fromJson(message, LoadGameMessage.class);
+                    notificationObserver.notify(loadGameMessage);
+                }
+                else if (type.equals(ServerMessage.ServerMessageType.ERROR)) {
+                    ErrorMessage errorMessage = new Gson().fromJson(message, ErrorMessage.class);
+                    notificationObserver.notify(errorMessage);
+                }
+
             });
         } catch (Exception ex) {
             throw new ResponseException(ex.getMessage());
@@ -61,6 +77,16 @@ public class WebsocketCommunicator extends Endpoint {
     public void resign(String authToken, Integer gameID) throws ResponseException {
         try {
             UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+            this.session.getBasicRemote().sendText(new Gson().toJson(userGameCommand));
+        }
+        catch (IOException ex) {
+            throw new ResponseException(ex.getMessage());
+        }
+    }
+
+    public void redraw(String authToken, Integer gameID) throws ResponseException {
+        try {
+            UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.REDRAW, authToken, gameID);
             this.session.getBasicRemote().sendText(new Gson().toJson(userGameCommand));
         }
         catch (IOException ex) {
