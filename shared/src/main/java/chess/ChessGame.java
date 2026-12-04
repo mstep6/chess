@@ -103,7 +103,7 @@ public class ChessGame {
         else {
             TeamColor currColor = currPiece.getTeamColor();
             if (currColor != getTeamTurn()) {
-                throw new InvalidMoveException("It is not your turn");
+                throw new InvalidMoveException("You cannot move your opponent's piece.");
             }
             Collection<ChessMove> validMoves = validMoves(startPos);
             if (!validMoves.contains(move)) {

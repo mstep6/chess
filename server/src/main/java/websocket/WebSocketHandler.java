@@ -187,6 +187,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ChessGame game = gameData.game();
 
         try {
+            if (game.getTeamTurn().equals(otherTeamColor)) {
+                throw new InvalidMoveException("It is not your turn.");
+            }
             if (gameDAO.checkGameStatus(gameData.gameID())) {
                 throw new InvalidMoveException("This game is over. You cannot make any more moves");
             }
