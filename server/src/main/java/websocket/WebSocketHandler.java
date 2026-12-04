@@ -1,8 +1,6 @@
 package websocket;
 
-import chess.ChessGame;
-import chess.ChessMove;
-import chess.InvalidMoveException;
+import chess.*;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
@@ -22,6 +20,7 @@ import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler{
@@ -31,6 +30,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private GameDAO gameDAO;
     private UserDAO userDAO;
     private AuthDAO authDAO;
+    private Map<Integer, String> columns = Map.of(
+            1, "a", 2, "b", 3, "c", 4, "d",
+            5, "e", 6, "f", 7, "g", 8, "h"
+    );
+    private Map<ChessPiece.PieceType, String> pieces = Map.of(
+            ChessPiece.PieceType.PAWN, "pawn", ChessPiece.PieceType.KING, "king",
+            ChessPiece.PieceType.QUEEN, "queen", ChessPiece.PieceType.BISHOP, "bishop",
+            ChessPiece.PieceType.ROOK, "rook", ChessPiece.PieceType.KNIGHT, "knight"
+    );
 
     public WebSocketHandler(ConnectionManager connections, GameService gameService) {
         this.connections = connections;
@@ -140,12 +148,37 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
+    private String convertMoveToString(ChessMove move) {
+        String moved = "";
+        ChessPosition start = move.getStartPosition();
+        ChessPosition end = move.getEndPosition();
+        ChessPiece.PieceType promotion = move.getPromotionPiece();
+        int startCol = start.getColumn();
+        int startRow = start.getRow();
+        int endCol = end.getColumn();
+        int endRow = end.getRow();
+        String startRowString = String.valueOf(startRow);
+        String startColString = columns.get(startCol);
+        String endRowString = String.valueOf(endRow);
+        String endColString = columns.get(endCol);
+        if (promotion != null) {
+            String promotionString = pieces.get(promotion);
+            moved = String.format("moved from %s%s to %s%s and promoted their pawn to a %s", startColString, startRowString, endColString, endRowString, promotionString);
+        }
+        else {
+            moved = String.format("moved from %s%s to %s%s", startColString, startRowString, endColString, endRowString);
+        }
+        return moved;
+    }
+
     private void makeMove(MakeMoveCommand makeMoveCommand, Connection connection) throws DataAccessException, InvalidMoveException, IOException {
         AuthData authData = authDAO.findUser(makeMoveCommand.getAuthToken());
         GameData gameData = gameDAO.findGame(makeMoveCommand.getGameID());
         checkAuthGameData(authData, gameData, connection);
         ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
         ChessGame.TeamColor otherTeamColor = ChessGame.TeamColor.BLACK;
+        String losingUser;
+        String winningUser;
         if (authData.username().equals(gameData.blackUsername())) {
             perspective = ChessGame.TeamColor.BLACK;
             otherTeamColor = ChessGame.TeamColor.WHITE;
@@ -166,7 +199,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             game.makeMove(move);
             gameDAO.updateBoard(game, makeMoveCommand.getGameID());
             LoadGameMessage loadGameMessage = new LoadGameMessage(ServerMessage.ServerMessageType.LOAD_GAME, game, perspective);
-            var message = String.format("%s moved from %s to %s.", authData.username(), move.getStartPosition(), move.getEndPosition());
+            String moved = convertMoveToString(move);
+            var message = String.format("%s %s", authData.username(), moved);
             NotificationMessage notification = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, message);
             connections.broadcast(makeMoveCommand.getGameID(), null, loadGameMessage);
             connections.broadcast(makeMoveCommand.getGameID(), connection, notification);
@@ -180,19 +214,39 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
 
         if (game.isInCheckmate(otherTeamColor)) {
-            String colorInCheckmate = "black";
             if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
-                colorInCheckmate = "white";
+                losingUser = gameData.whiteUsername();
+                winningUser = gameData.blackUsername();
             }
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in checkmate", colorInCheckmate));
+            else {
+                losingUser = gameData.blackUsername();
+                winningUser = gameData.whiteUsername();
+            }
+            gameDAO.setGameOver(makeMoveCommand.getGameID());
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in checkmate. %s won the game!", losingUser, winningUser));
+            connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
+        }
+        else if (game.isInStalemate(otherTeamColor)) {
+            if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
+                losingUser = gameData.whiteUsername();
+                winningUser = gameData.blackUsername();
+            }
+            else {
+                losingUser = gameData.blackUsername();
+                winningUser = gameData.whiteUsername();
+            }
+            gameDAO.setGameOver(makeMoveCommand.getGameID());
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in stalemate. It's a draw!", losingUser));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
         else if (game.isInCheck(otherTeamColor)){
-            String colorInCheck = "black";
             if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
-                colorInCheck = "white";
+                losingUser = gameData.whiteUsername();
             }
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("The %s team is in check", colorInCheck));
+            else {
+                losingUser = gameData.blackUsername();
+            }
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in check", losingUser));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
     }

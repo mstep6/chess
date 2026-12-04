@@ -29,9 +29,9 @@ public class ChessClient implements NotificationObserver {
     private Integer currGameID;
     private String currWhiteUsername = null;
     private String currBlackUsername = null;
-    ChessGame currGame = null;
+    private ChessGame currGame = null;
 
-    Map<String, Integer> columns = Map.of(
+    private Map<String, Integer> columns = Map.of(
             "a", 1, "b", 2, "c", 3, "d", 4,
             "e", 5, "f", 6, "g", 7, "h", 8
     );
@@ -565,7 +565,7 @@ public class ChessClient implements NotificationObserver {
         }
         switch(promotionPiece.toLowerCase()) {
             case ("queen") -> type = PieceType.QUEEN;
-            case ("bishop") -> type = PieceType.ROOK;
+            case ("bishop") -> type = PieceType.BISHOP;
             case ("knight") -> type = PieceType.KNIGHT;
             case ("rook") -> type = PieceType.ROOK;
         }
