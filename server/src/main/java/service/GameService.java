@@ -12,6 +12,7 @@ import exceptions.UnauthorizedException;
 import model.AuthData;
 import model.GameData;
 import resultsandrequests.*;
+import websocket.WebSocketHandler;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -45,6 +46,18 @@ public class GameService {
             }
 
         }
+    }
+
+    public GameDAO getGameDAO() {
+        return gameDAO;
+    }
+
+    public AuthDAO getAuthDAO() {
+        return authDAO;
+    }
+
+    public UserDAO getUserDAO() {
+        return userDAO;
     }
 
     public CreateGameResult createGame(CreateGameRequest createGameRequest) throws BadRequestException, UnauthorizedException, DataAccessException {
@@ -113,7 +126,4 @@ public class GameService {
         ArrayList<GameData> gameList = gameDAO.getGames();
         return new ListGamesResult(gameList);
     }
-
-
-
 }
