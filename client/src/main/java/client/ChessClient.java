@@ -223,33 +223,47 @@ public class ChessClient implements NotificationObserver {
                 ChessPosition currPos = new ChessPosition(i + 1, j + 1);
                 ChessPiece piece = chessBoard.getPiece(currPos);
                 ChessMove move = new ChessMove(startPos, currPos, null);
-                if (validMoves.contains(move) && piece == null && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN)) {
+                if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN) && piece == null) {
                     System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + "   ");
                 }
-                else if (validMoves.contains(move) && piece == null && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE)) {
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE) && piece == null) {
                     System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + "   ");
                 }
-                else if (validMoves.contains(move) && piece != null && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN)) {
-                    System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + " " + getPieceType(piece) + " ");
-                }
-                else if (validMoves.contains(move) && piece != null && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE)) {
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE) && piece != null) {
                     System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
                 }
-                else if (piece == null) {
-                    System.out.print(squareColor + "   ");
-                } else {
-                    if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
-                        textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN) && piece != null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + " " + getPieceType(piece) + " ");
+                }
+                else {
+                    if (validMoves.contains(move) && piece == null && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + "   ");
                     }
-                    else {
-                        textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+                    else if (validMoves.contains(move) && piece == null && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + "   ");
                     }
-                    if (currPos.equals(startPos)) {
-                        System.out.print(EscapeSequences.SET_BG_COLOR_RED + textColor + " " + getPieceType(piece) + " ");
+                    else if (validMoves.contains(move) && piece != null && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + " " + getPieceType(piece) + " ");
                     }
-                    else {
-                        String pieceChar = getPieceType(piece);
-                        System.out.print(squareColor + textColor + " " + pieceChar + " ");
+                    else if (validMoves.contains(move) && piece != null && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE)) {
+                        System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
+                    }
+                    else if (piece == null) {
+                        System.out.print(squareColor + "   ");
+                    } else {
+                        if (piece.getTeamColor().equals(ChessGame.TeamColor.BLACK)) {
+                            textColor = EscapeSequences.SET_TEXT_COLOR_BLACK;
+                        }
+                        else {
+                            textColor = EscapeSequences.SET_TEXT_COLOR_BLUE;
+                        }
+                        if (currPos.equals(startPos)) {
+                            System.out.print(EscapeSequences.SET_BG_COLOR_RED + textColor + " " + getPieceType(piece) + " ");
+                        }
+                        else {
+                            String pieceChar = getPieceType(piece);
+                            System.out.print(squareColor + textColor + " " + pieceChar + " ");
+                        }
                     }
                 }
                 squareColor = switchColors(squareColor);
@@ -280,6 +294,18 @@ public class ChessClient implements NotificationObserver {
                 ChessPosition currPos = new ChessPosition(i + 1, j + 1);
                 ChessPiece piece = chessBoard.getPiece(currPos);
                 ChessMove move = new ChessMove(startPos, currPos, null);
+                if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN) && piece == null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + "   ");
+                }
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE) && piece == null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + "   ");
+                }
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_WHITE) && piece != null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
+                }
+                else if (validMoves.contains(new ChessMove(startPos, currPos, PieceType.BISHOP)) && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN) && piece != null) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW + " " + getPieceType(piece) + " ");
+                }
             if (validMoves.contains(move) && piece == null && squareColor.equals(EscapeSequences.SET_BG_COLOR_DARK_GREEN)) {
                     System.out.print(EscapeSequences.SET_BG_COLOR_DARK_YELLOW + "   ");
                 }
@@ -322,6 +348,7 @@ public class ChessClient implements NotificationObserver {
     }
 
     public void help() {
+        setupUserPrompt();
         if (userState.equals(State.LOGGED_OUT)) {
             System.out.println("register <USERNAME> <PASSWORD> <EMAIL> - create an account");
             System.out.println("login <USERNAME> <PASSWORD> - login to your account to play chess");
@@ -342,6 +369,11 @@ public class ChessClient implements NotificationObserver {
             System.out.println("move - make a move");
             System.out.println("resign - forfeit the game");
             System.out.println("highlight - highlight legal moves for specified piece");
+        }
+        else if (userState.equals(State.LOGGED_IN) && (gameState.equals(GameState.GAME_OVER))) {
+            System.out.println("help - list possible commands");
+            System.out.println("redraw - redraw the chess board");
+            System.out.println("leave - leave the game");
         }
         else if (userState.equals(State.LOGGED_IN) && gameState.equals(GameState.OBSERVER)) {
             System.out.println("help - list possible commands");
@@ -675,6 +707,9 @@ public class ChessClient implements NotificationObserver {
 
     public void displayNotification(NotificationMessage notificationMessage) {
         String notify = notificationMessage.getNotificationMessage();
+        if (notify.contains("resigned")) {
+            gameState = GameState.GAME_OVER;
+        }
         System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "\n> " + notify);
     }
 
