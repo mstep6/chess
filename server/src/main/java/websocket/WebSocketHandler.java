@@ -163,7 +163,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String endColString = columns.get(endCol);
         if (promotion != null) {
             String promotionString = pieces.get(promotion);
-            moved = String.format("moved from %s%s to %s%s and promoted their pawn to a %s", startColString, startRowString, endColString, endRowString, promotionString);
+            moved = String.format("moved from %s%s to %s%s and promoted their pawn to a %s",
+                    startColString, startRowString, endColString, endRowString, promotionString);
         }
         else {
             moved = String.format("moved from %s%s to %s%s", startColString, startRowString, endColString, endRowString);
@@ -226,7 +227,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 winningUser = gameData.whiteUsername();
             }
             gameDAO.setGameOver(makeMoveCommand.getGameID());
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in checkmate. %s won the game!", losingUser, winningUser));
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION,
+                    String.format("%s is in checkmate. %s won the game!", losingUser, winningUser));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
         else if (game.isInStalemate(otherTeamColor)) {
@@ -239,7 +241,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 winningUser = gameData.whiteUsername();
             }
             gameDAO.setGameOver(makeMoveCommand.getGameID());
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in stalemate. It's a draw!", losingUser));
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION,
+                    String.format("%s is in stalemate. It's a draw!", losingUser));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
         else if (game.isInCheck(otherTeamColor)){
@@ -249,7 +252,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             else {
                 losingUser = gameData.blackUsername();
             }
-            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION, String.format("%s is in check", losingUser));
+            NotificationMessage notificationMessage = new NotificationMessage(ServerMessage.ServerMessageType.NOTIFICATION,
+                    String.format("%s is in check", losingUser));
             connections.broadcast(makeMoveCommand.getGameID(), null, notificationMessage);
         }
     }
