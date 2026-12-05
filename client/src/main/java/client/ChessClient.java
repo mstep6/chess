@@ -612,6 +612,13 @@ public class ChessClient implements NotificationObserver {
         return type;
     }
 
+    private void checkValidPromotionPiece(String piece) throws ResponseException {
+        piece = piece.toLowerCase();
+        List<String> valid = List.of("queen", "rook", "bishop", "knight");
+        if (!valid.contains(piece)) {
+            throw new ResponseException("That is not a valid promotion piece");
+        }
+    }
     private void move(String[] params) throws ResponseException {
         checkIfLoggedIn();
         if (gameState.equals(GameState.OBSERVER)) {
@@ -624,10 +631,14 @@ public class ChessClient implements NotificationObserver {
         String promotionPiece = null;
         if (params.length == 2) {
             positions = params[0];
+            checkValidPromotionPiece(params[1]);
             promotionPiece = params[1];
         }
         else if (params.length == 1) {
             positions = params[0];
+        }
+        else {
+            throw new ResponseException("That is not a valid input. Please type 'move' and the move you would like to make.");
         }
         int startRow = Integer.parseInt(positions.substring(1, 2));
         Integer startCol = columns.get(positions.substring(0, 1));
