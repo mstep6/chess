@@ -25,10 +25,6 @@ public class ConnectionManager {
         }
     }
 
-    public void removeGame(Integer gameID) {
-        connections.remove(gameID);
-    }
-
     public void removePlayer(Integer gameID, Connection session) {
         if (connections.containsKey(gameID)) {
             ArrayList<Connection> sessions = connections.get(gameID);
