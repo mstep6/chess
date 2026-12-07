@@ -221,8 +221,11 @@ public class ChessClient implements NotificationObserver {
             if (playerColor.equals("white")) {
                 teamColor = ChessGame.TeamColor.WHITE;
             }
-            else {
+            else if (playerColor.equals("black")){
                 teamColor = ChessGame.TeamColor.BLACK;
+            }
+            else {
+                throw new ResponseException("Must enter color to join");
             }
             JoinGameResult joinGameResult = server.joinGame(new JoinGameRequest(authData.authToken(), teamColor, gameID));
             if (joinGameResult == null) {
