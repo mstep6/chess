@@ -217,7 +217,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
         }
 
-        if (game.isInCheckmate(otherTeamColor)) {
+        if (game.isInCheck(otherTeamColor) && game.isInCheckmate(otherTeamColor)) {
             if (otherTeamColor.equals(ChessGame.TeamColor.WHITE)) {
                 losingUser = gameData.whiteUsername();
                 winningUser = gameData.blackUsername();
