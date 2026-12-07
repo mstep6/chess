@@ -290,7 +290,10 @@ public class ChessClient implements NotificationObserver {
         }
     }
 
-    private void highlight(String[] params) {
+    private void highlight(String[] params) throws ResponseException {
+        if (gameState.equals(GameState.OUT_GAME) || gameState.equals(GameState.GAME_OVER)) {
+            throw new ResponseException("You cannot highlight if you are not playing or observing a game.");
+        }
         Integer col = columns.get(params[0].substring(0, 1));
         int row = Integer.parseInt(params[0].substring(1));
         ChessPosition chessPosition = new ChessPosition(row, col);
@@ -345,6 +348,9 @@ public class ChessClient implements NotificationObserver {
         if (gameState.equals(GameState.GAME_OVER)) {
             throw new ResponseException("This game is over, so you can no longer make any moves");
         }
+        if (gameState.equals(GameState.OUT_GAME)) {
+            throw new ResponseException("You must be playing a game in order to make a move.");
+        }
         String positions = "";
         String promotionPiece = null;
         if (params.length == 2) {
@@ -358,15 +364,20 @@ public class ChessClient implements NotificationObserver {
         else {
             throw new ResponseException("That is not a valid input. Please type 'move' and the move you would like to make.");
         }
-        int startRow = Integer.parseInt(positions.substring(1, 2));
-        Integer startCol = columns.get(positions.substring(0, 1));
-        int endRow = Integer.parseInt(positions.substring(3));
-        Integer endCol = columns.get(positions.substring(2, 3));
-        ChessPosition startPosition = new ChessPosition(startRow, startCol);
-        ChessPosition endPosition = new ChessPosition(endRow, endCol);
-        ChessPiece.PieceType promotionType = convertPromotionPiece(promotionPiece);
-        ChessMove chessMove = new ChessMove(startPosition, endPosition, promotionType);
-        ws.makeMove(authData.authToken(), currGameID, chessMove);
+        try {
+            int startRow = Integer.parseInt(positions.substring(1, 2));
+            Integer startCol = columns.get(positions.substring(0, 1));
+            int endRow = Integer.parseInt(positions.substring(3));
+            Integer endCol = columns.get(positions.substring(2, 3));
+            ChessPosition startPosition = new ChessPosition(startRow, startCol);
+            ChessPosition endPosition = new ChessPosition(endRow, endCol);
+            ChessPiece.PieceType promotionType = convertPromotionPiece(promotionPiece);
+            ChessMove chessMove = new ChessMove(startPosition, endPosition, promotionType);
+            ws.makeMove(authData.authToken(), currGameID, chessMove);
+        } catch (Exception e) {
+            throw new ResponseException("Invalid input");
+        }
+
     }
 
     private void checkIfLoggedIn() throws ResponseException {
@@ -418,6 +429,9 @@ public class ChessClient implements NotificationObserver {
     }
 
     public void leave() throws ResponseException {
+        if (gameState.equals(GameState.OUT_GAME)) {
+            throw new ResponseException("You cannot leave if you are not playing or observing a game.");
+        }
         ws.leave(authData.authToken(), currGameID);
         currGameID = null;
         teamColor = null;
@@ -440,7 +454,8 @@ public class ChessClient implements NotificationObserver {
 
     public void displayNotification(NotificationMessage notificationMessage) {
         String notify = notificationMessage.getNotificationMessage();
-        if (notify.contains("resigned")) {
+        if (notify.contains("resigned") || (notify.contains("checkmate"))
+        || notify.contains("stalemate")) {
             gameState = GameState.GAME_OVER;
         }
         System.out.println(EscapeSequences.SET_TEXT_COLOR_BLUE + "\n> " + notify);
