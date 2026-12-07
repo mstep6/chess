@@ -462,7 +462,7 @@ public class ChessClient implements NotificationObserver {
                 case LOAD_GAME -> loadGame((LoadGameMessage) serverMessage);
             }
         } catch (Exception e) {
-            System.out.println(e.getMessage());
+            System.out.println("An error occurred.");
         }
     }
 }
