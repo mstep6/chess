@@ -130,7 +130,6 @@ public class ChessClient implements NotificationObserver {
             String pieceChar = getPieceType(piece);
             System.out.print(squareColor + textColor + " " + pieceChar + " ");
         }
-        squareColor = switchColors(squareColor);
     }
 
     public void drawWhite(ChessBoard chessBoard) {
@@ -144,6 +143,7 @@ public class ChessClient implements NotificationObserver {
             drawBoardNumbers(rows, i);
             for (int j = 0; j < 8; j++) {
                 drawBoardSquares(chessBoard, i, j, squareColor, textColor);
+                squareColor = switchColors(squareColor);
             }
             System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
             System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
@@ -165,6 +165,7 @@ public class ChessClient implements NotificationObserver {
             drawBoardNumbers(rows, i);
             for (int j = 7; j >= 0; j--) {
                 drawBoardSquares(chessBoard, i, j, squareColor, textColor);
+                squareColor = switchColors(squareColor);
             }
             System.out.print(EscapeSequences.RESET_BG_COLOR + EscapeSequences.SET_TEXT_COLOR_BLACK);
             System.out.print(EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[i] + " ");
@@ -186,7 +187,8 @@ public class ChessClient implements NotificationObserver {
         System.out.print("\n" + EscapeSequences.SET_BG_COLOR_LIGHT_GREY + " " + rows[index] + " ");
     }
 
-    public void drawBoardSqauresHighlight(ChessBoard chessBoard, int i, int j, ChessPosition startPos, Collection<ChessMove> validMoves, String squareColor, String textColor) {
+    public void drawBoardSqauresHighlight(ChessBoard chessBoard, int i, int j,
+                                          ChessPosition startPos, Collection<ChessMove> validMoves, String squareColor, String textColor) {
         ChessPosition currPos = new ChessPosition(i + 1, j + 1);
         ChessPiece piece = chessBoard.getPiece(currPos);
         ChessMove move = new ChessMove(startPos, currPos, null);
